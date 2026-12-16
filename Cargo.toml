@@ -1,0 +1,24 @@
+[package]
+name = "devbox-widgets"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "widget"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+jiff = { version = "0.2", features = ["serde"] }
+regex = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = "0.3"
+terminal_size = "0.4"
+ureq = { version = "3", features = ["json"] }
+
+[profile.release]
+strip = true
