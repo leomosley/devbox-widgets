@@ -1,0 +1,6 @@
+{
+  "uuid": "hide-cursor@local",
+  "name": "Hide cursor",
+  "description": "Keeps the mouse pointer permanently hidden.",
+  "shell-version": ["50"]
+}

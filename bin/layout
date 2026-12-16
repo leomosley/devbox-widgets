@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Builds the widget panes inside the current terminal and attaches to them.
+#
+#   +-------------+------------------+
+#   | fastfetch   |                  |
+#   +-------------+  btop            |
+#   | r6 stats    |                  |
+#   +-------------+------------------+
+#   | claude      +------------------+
+#   |             |  t3 threads      |
+#   |             +------------------+
+#   |             |  network in      |
+#   +-------------+------------------+
+set -eu
+
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+W="$ROOT/widgets"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/devbox-widgets"
+mkdir -p "$STATE"
+cp "$ROOT/config/btop.conf" "$STATE/btop.conf"
+
+set -a
+[ -f "$ROOT/.env" ] && . "$ROOT/.env"
+set +a
+
+read -r rows cols < <(stty size)
+t() { tmux -L devbox-widgets -f "$ROOT/config/tmux.conf" "$@"; }
+
+t new-session -d -s widgets -x "$cols" -y "$rows" "$W/every.sh 300 fastfetch --pipe false -c $ROOT/config/fastfetch.jsonc"
+t select-pane -t widgets:0.0 -T "fastfetch"
+
+t split-window -h -l 56% -t widgets:0.0 "btop -c '$STATE/btop.conf'"
+t select-pane -T "btop"
+
+t split-window -v -l 55% -t widgets:0.1 "$W/every.sh 5 python3 $W/t3-threads.py"
+t select-pane -T "t3 threads"
+
+t split-window -v -l 62% -t widgets:0.2 "python3 $W/net-traffic.py"
+t select-pane -T "network in"
+
+t split-window -v -l 62% -t widgets:0.0 "$W/every.sh 600 $W/r6.sh"
+t select-pane -T "r6 stats"
+
+t split-window -v -l 44% -t widgets:0.1 "$W/every.sh 60 python3 $W/claude-usage.py"
+t select-pane -T "claude usage"
+
+exec tmux -L devbox-widgets attach -t widgets
