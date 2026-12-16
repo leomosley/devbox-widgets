@@ -4,18 +4,14 @@ Turns a GNOME (Wayland) machine into a status display: solid black desktop, no d
 
 ![devbox-widgets running on a 1280x1024 display](docs/screenshot.png)
 
-```
-+-------------+------------------+
-| fastfetch   |                  |
-+-------------+  btop            |
-| r6 stats    |                  |
-+-------------+------------------+
-| claude      +------------------+
-|             |  t3 threads      |
-|             +------------------+
-|             |  network in      |
-+-------------+------------------+
-```
+| Widget | Source | Refresh |
+| --- | --- | --- |
+| fastfetch | `fastfetch` with `config/fastfetch.jsonc` | 5 min |
+| r6 stats | `curl r6fetch.cc/$R6_PLATFORM/$R6_PLAYER` from `.env` | 10 min |
+| claude usage | Claude OAuth usage API, token from `~/.claude/.credentials.json` | 1 min |
+| btop | `btop` with `config/btop.conf` | live |
+| t3 threads | `t3 thread list` for every T3 Code project, unsettled threads only | 5 s |
+| network in | `sudo tcpdump -Q in` on all interfaces, loopback excluded | live |
 
 ## Install
 
