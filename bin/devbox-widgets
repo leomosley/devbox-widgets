@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Opens one fullscreen foot window running the tiled tmux widget layout, replacing any previous one.
+# It runs as its own systemd user unit so it outlives whatever process launched it.
 set -eu
 
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 
+systemctl --user stop devbox-widgets.service 2>/dev/null || true
 tmux -L devbox-widgets kill-server 2>/dev/null || true
-pkill -f -- "--app-id=devbox-widgets" 2>/dev/null || true
 
-setsid -f foot --app-id=devbox-widgets --config="$ROOT/config/foot.ini" --fullscreen \
-  "$ROOT/bin/layout" >/dev/null 2>&1
+systemd-run --user --unit=devbox-widgets --collect --quiet \
+  foot --app-id=devbox-widgets --config="$ROOT/config/foot.ini" --fullscreen "$ROOT/bin/layout"
