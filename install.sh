@@ -7,7 +7,9 @@ AUTOSTART="$HOME/.config/autostart"
 
 [ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
 
-sudo apt-get install -y foot tmux btop fastfetch tcpdump curl python3
+sudo apt-get install -y foot tmux btop fastfetch tcpdump build-essential
+command -v cargo >/dev/null || sudo apt-get install -y cargo
+cargo build --release --manifest-path "$ROOT/Cargo.toml"
 
 "$ROOT/desktop/setup.sh"
 
