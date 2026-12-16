@@ -49,8 +49,11 @@ fn main() -> anyhow::Result<()> {
             })
         }
         Widget::R6 { player, platform } => {
+            let focus = std::cell::Cell::new(r6::Focus::Flex);
             pane::run_every("r6 stats", Duration::from_secs(600), |_| {
-                r6::render(&platform, &player)
+                let current = focus.get();
+                focus.set(current.next());
+                r6::render(&platform, &player, current)
             })
         }
         Widget::ClaudeUsage => pane::run_every(
