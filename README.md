@@ -9,6 +9,7 @@ Turns a GNOME (Wayland) machine into a status display: solid black desktop, no d
 | fastfetch | `widget every` running `fastfetch` with `config/fastfetch.jsonc` | 5 min |
 | r6 stats | `widget r6`, r6fetch.cc for `$R6_PLATFORM/$R6_PLAYER` from `.env` | 10 min |
 | claude usage | `widget claude-usage`, Claude OAuth usage API with the token from `~/.claude/.credentials.json` | 2 min |
+| t3 status | shares the claude usage pane for 20 s of every 2 min, service state and daily history from [status.t3.codes](https://status.t3.codes) | 2 min |
 | btop | `btop` with `config/btop.conf` | live |
 | t3 threads | `widget t3-threads`, `t3 thread list` for every T3 Code project, unsettled threads only | 5 s |
 | network in | `widget net-traffic`, `sudo tcpdump -Q in` on all interfaces, loopback excluded | live |

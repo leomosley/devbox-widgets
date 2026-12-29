@@ -41,9 +41,9 @@ pub fn hide_cursor() -> io::Result<()> {
     out.flush()
 }
 
-fn paint(frame: &str) -> io::Result<()> {
+fn paint(title: &str, frame: &str) -> io::Result<()> {
     let mut out = io::stdout().lock();
-    write!(out, "{CLEAR}{frame}")?;
+    write!(out, "\x1b]2;{title}\x1b\\{CLEAR}{frame}")?;
     out.flush()
 }
 
@@ -55,34 +55,66 @@ fn stale_frame(last_good: &str, error: &anyhow::Error) -> String {
     format!("{last_good}\n\n  {DIM}stale: {error:#}{RESET}")
 }
 
-fn wait(interval: Duration, resized: &AtomicBool) {
+#[derive(PartialEq, Eq)]
+enum Wake {
+    Elapsed,
+    Resized,
+}
+
+fn wait(interval: Duration, resized: &AtomicBool) -> Wake {
     let deadline = Instant::now() + interval;
-    while Instant::now() < deadline && !resized.swap(false, Ordering::Relaxed) {
+    while Instant::now() < deadline {
+        if resized.swap(false, Ordering::Relaxed) {
+            return Wake::Resized;
+        }
         thread::sleep(POLL);
     }
+    Wake::Elapsed
+}
+
+pub struct View<'a> {
+    pub name: &'a str,
+    pub interval: Duration,
+    pub render: &'a dyn Fn(Size) -> anyhow::Result<String>,
 }
 
 // Repaints in one write so the pane never flickers, and repaints straight away on resize.
 // A failed refresh keeps the last good frame on screen and marks it stale.
+fn show(view: &View, last_good: &mut Option<String>, resized: &AtomicBool) -> io::Result<()> {
+    loop {
+        let before = size();
+        let frame = match ((view.render)(before), &*last_good) {
+            (Ok(frame), _) => last_good.insert(frame).clone(),
+            (Err(error), Some(good)) => stale_frame(good, &error),
+            (Err(error), None) => error_frame(view.name, &error),
+        };
+        paint(view.name, &frame)?;
+        if size() == before && wait(view.interval, resized) == Wake::Elapsed {
+            return Ok(());
+        }
+    }
+}
+
+pub fn run_rotation(views: &[View]) -> anyhow::Result<()> {
+    let resized = Arc::new(AtomicBool::new(false));
+    signal_hook::flag::register(SIGWINCH, Arc::clone(&resized))?;
+    hide_cursor()?;
+    let mut last_good: Vec<Option<String>> = vec![None; views.len()];
+    loop {
+        for (view, last_good) in views.iter().zip(&mut last_good) {
+            show(view, last_good, &resized)?;
+        }
+    }
+}
+
 pub fn run_every(
     name: &str,
     interval: Duration,
     render: impl Fn(Size) -> anyhow::Result<String>,
 ) -> anyhow::Result<()> {
-    let resized = Arc::new(AtomicBool::new(false));
-    signal_hook::flag::register(SIGWINCH, Arc::clone(&resized))?;
-    hide_cursor()?;
-    let mut last_good: Option<String> = None;
-    loop {
-        let before = size();
-        let frame = match (render(before), &last_good) {
-            (Ok(frame), _) => last_good.insert(frame).clone(),
-            (Err(error), Some(good)) => stale_frame(good, &error),
-            (Err(error), None) => error_frame(name, &error),
-        };
-        paint(&frame)?;
-        if size() == before {
-            wait(interval, &resized);
-        }
-    }
+    run_rotation(&[View {
+        name,
+        interval,
+        render: &render,
+    }])
 }
