@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use clap::{Parser, Subcommand};
 
-use widgets::{claude_usage, every, net_traffic, r6, t3_threads};
+use pane::View;
+use widgets::{claude_usage, every, net_traffic, r6, t3_status, t3_threads};
 
 #[derive(Parser)]
 #[command(about = "Terminal widgets for the devbox status display")]
@@ -33,7 +34,7 @@ enum Widget {
         #[arg(long, env = "R6_PLATFORM", default_value = "pc")]
         platform: String,
     },
-    #[command(about = "Claude plan usage for the 5 hour and weekly windows")]
+    #[command(about = "Claude plan usage, rotating briefly to T3 Code service status")]
     ClaudeUsage,
     #[command(about = "T3 Code threads that are not settled")]
     T3Threads,
@@ -44,7 +45,7 @@ enum Widget {
 fn main() -> anyhow::Result<()> {
     match Cli::parse().widget {
         Widget::Every { seconds, command } => {
-            pane::run_every("command", Duration::from_secs(seconds), |_| {
+            pane::run_every(&command[0], Duration::from_secs(seconds), |_| {
                 every::render(&command)
             })
         }
@@ -56,11 +57,18 @@ fn main() -> anyhow::Result<()> {
                 r6::render(&platform, &player, current)
             })
         }
-        Widget::ClaudeUsage => pane::run_every(
-            "claude usage",
-            Duration::from_secs(120),
-            claude_usage::render,
-        ),
+        Widget::ClaudeUsage => pane::run_rotation(&[
+            View {
+                name: "claude usage",
+                interval: Duration::from_secs(100),
+                render: &claude_usage::render,
+            },
+            View {
+                name: "t3 status",
+                interval: Duration::from_secs(20),
+                render: &t3_status::render,
+            },
+        ]),
         Widget::T3Threads => {
             pane::run_every("t3 threads", Duration::from_secs(5), t3_threads::render)
         }
